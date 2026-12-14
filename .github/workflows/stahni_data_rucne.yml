@@ -14,17 +14,17 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
+          python-version: "3.11"
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install requests pandas openpyxl matplotlib
       - name: Run OTE fetch
-        run: python stahni_data.py
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LIMIT_EUR: ${{ secrets.LIMIT_EUR }}
+        run: python stahni_data.py
       - name: Commit and push if changes
         run: |
           git config --global user.name "github-actions"
