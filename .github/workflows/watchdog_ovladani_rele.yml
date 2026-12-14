@@ -28,13 +28,6 @@ jobs:
         run: |
           echo "Aktuální UTC čas:   $(date '+%d.%m.%Y %H:%M:%S %Z')"
           echo "Aktuální Praha čas: $(TZ=Europe/Prague date '+%d.%m.%Y %H:%M:%S %Z')"
-      - name: Show schedule event
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          echo "Typ spuštění: $EVENT_NAME"
-          echo "Spouštěcí cron: '$SCHEDULE'"
       - name: Zjištění pražského času
         id: cas
         run: |
