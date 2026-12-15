@@ -10,26 +10,26 @@ jobs:
   deep-cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete all old workflow runs via GitHub CLI
+      - name: Delete all old workflow runs across all pages
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          # Hranice 14 dnů zpět ve formátu ISO
           CUTOFF=$(date -u -d "14 days ago" +"%Y-%m-%dT%H:%M:%SZ")
           echo "Mažu ukončené běhy starší než: $CUTOFF (ponechávám posledních 10 u každého workflow)"
 
-          # Projde každé workflow v repozitáři zvlášť
           for wf_id in $(gh api "repos/$REPO/actions/workflows" --paginate --jq '.workflows[].id'); do
             echo "Kontroluji workflow ID: $wf_id"
             
-            # Stáhne všechny ukončené běhy (seřazené od nejnovějších), přeskočí prvních 10
-            # a vybere jen ty starší než CUTOFF
-            run_ids=$(gh api "repos/$REPO/actions/workflows/$wf_id/runs?status=completed&per_page=100" --paginate \
-              --jq "[.workflow_runs[]] | .[10:] | .[] | select(.created_at < \"$CUTOFF\") | .id")
+            # --slurp spojí všechny stránky do jednoho pole před aplikací .[10:]
+            run_ids=$(gh api "repos/$REPO/actions/workflows/$wf_id/runs?status=completed&per_page=100" \
+              --paginate --slurp \
+              --jq "[.[].workflow_runs[]] | sort_by(.created_at) | reverse | .[10:] | .[] | select(.created_at < \"$CUTOFF\") | .id")
+
+            count=$(echo "$run_ids" | wc -w)
+            echo "  Nalezeno ke smazání: $count běhů"
 
             for id in $run_ids; do
-              echo "  Mažu run ID: $id"
               gh api -X DELETE "repos/$REPO/actions/runs/$id"
             done
           done
