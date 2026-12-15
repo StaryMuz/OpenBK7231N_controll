@@ -1,0 +1,35 @@
+name: One-time deep cleanup
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  deep-cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete all old workflow runs via GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Hranice 14 dnů zpět ve formátu ISO
+          CUTOFF=$(date -u -d "14 days ago" +"%Y-%m-%dT%H:%M:%SZ")
+          echo "Mažu ukončené běhy starší než: $CUTOFF (ponechávám posledních 10 u každého workflow)"
+
+          # Projde každé workflow v repozitáři zvlášť
+          for wf_id in $(gh api "repos/$REPO/actions/workflows" --paginate --jq '.workflows[].id'); do
+            echo "Kontroluji workflow ID: $wf_id"
+            
+            # Stáhne všechny ukončené běhy (seřazené od nejnovějších), přeskočí prvních 10
+            # a vybere jen ty starší než CUTOFF
+            run_ids=$(gh api "repos/$REPO/actions/workflows/$wf_id/runs?status=completed&per_page=100" --paginate \
+              --jq "[.workflow_runs[]] | .[10:] | .[] | select(.created_at < \"$CUTOFF\") | .id")
+
+            for id in $run_ids; do
+              echo "  Mažu run ID: $id"
+              gh api -X DELETE "repos/$REPO/actions/runs/$id"
+            done
+          done
