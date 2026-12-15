@@ -1,4 +1,4 @@
-name: One-time deep cleanup
+name: clear_once
 on:
   workflow_dispatch:
 
